@@ -1,0 +1,6 @@
+profiles/*.local.json
+logs/
+state/
+__pycache__/
+*.pyc
+*.zip

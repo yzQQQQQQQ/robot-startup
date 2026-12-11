@@ -1,0 +1,8 @@
+{
+  "role": "orin",
+  "domain_id": 41,
+  "overlays": ["~/em_robot/em_robot_moveit2/install/local_setup.bash", "~/em_robot/em_bt_ws/install/local_setup.bash"],
+  "dds_file": "~/em_robot/em_bt_ws/src/cyclonedds_orin.xml",
+  "components": ["head", "wrists"],
+  "camera": {"color_width": 640, "color_height": 480, "depth_width": 640, "depth_height": 400, "fps": 30}
+}
