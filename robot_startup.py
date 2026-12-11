@@ -250,7 +250,7 @@ def wait_ready(name, group, env, arm, map_path, seconds, child=None):
     raise RuntimeError(f'{name} is not ready. Check the driver log and status before retrying.')
 
 
-def start(profile, plan, env, arm, map_path):
+def start(profile, plan, env, arm, map_path, *, confirm_home=True):
     if datetime.now().year < 2025:
         raise RuntimeError('Board clock is unset. Synchronize Orin and X5 first.')
     if profile['role'] == 'x5' and any(name == 'lift' for name, _ in plan):
@@ -270,11 +270,11 @@ def start(profile, plan, env, arm, map_path):
         if name == 'arm' and arm == 'real':
             require_can('orin', empty_queue=True)
             print('Real startup homes both arms and grippers. Verify clearance and emergency stop access.')
-            if not sys.stdin.isatty() or input('Type HOME to start: ').strip() != 'HOME':
+            if confirm_home and (not sys.stdin.isatty() or input('Type HOME to start: ').strip() != 'HOME'):
                 raise RuntimeError('Arm startup cancelled')
             require_can('orin', empty_queue=True)
             if arm_process_present() or launch_present(group) or graph_status(group, probe(env, 'graph')) != 'missing':
-                raise RuntimeError('An arm stack appeared during confirmation')
+                raise RuntimeError('An arm stack appeared during startup preflight')
         path = logs/f'{profile["role"]}_{name}_{datetime.now():%Y%m%d_%H%M%S_%f}.log'
         with path.open('xb') as log:
             child = subprocess.Popen(group.args, env=env, cwd=ROOT, stdin=subprocess.DEVNULL,
@@ -360,7 +360,8 @@ def main():
                 print(json.dumps(state, ensure_ascii=False, indent=2))
             else:
                 with lock_board(profile['role']):
-                    start(profile, plan, env, args.arm, map_path)
+                    confirm_home = os.environ.get('LSJQR_START_ALL_AUTO_HOME') != '1'
+                    start(profile, plan, env, args.arm, map_path, confirm_home=confirm_home)
                 print('Startup finished. Run status to check live data.')
     except (OSError, ValueError, KeyError, TypeError, RuntimeError, EOFError,
             ET.ParseError, subprocess.SubprocessError) as exc:

@@ -13,6 +13,24 @@
 
 ## 每次开机
 
+### 从 Orin 一条命令启动两块板
+
+在 Orin 的 `~/LSJQR/robot-startup` 安装本版本。首次使用时，确认 Orin 已核验 X5 的 SSH 主机密钥，再注册一次仅允许启动、预览和查询状态的专用 SSH 密钥：
+
+```bash
+python3 ~/LSJQR/robot-startup/start_all.py setup --x5-peer sunrise@192.168.127.10
+```
+
+之后在 Orin 运行：
+
+```bash
+python3 ~/LSJQR/robot-startup/start_all.py
+```
+
+入口先核对两板 ROS 域，再启动 X5 和 Orin。X5 按原流程检查底盘和导航节点。Orin 启动真机驱动时会直接回零，机械臂和两个夹爪都会动作。脚本保留原有的 CAN、发送队列和节点检查。已正常在线的节点会被复用。`plan` 列出两板启动计划，`status` 查看状态。首次配置 CAN 若要求 sudo 密码，在对应板的本地终端完成 CAN 配置。
+
+### 分别启动两块板
+
 **X5**
 
 ```bash

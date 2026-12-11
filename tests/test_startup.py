@@ -84,6 +84,30 @@ class StartupChecks(unittest.TestCase):
         self.assertTrue(startup.can_matches('can0', startup.can_settings('x5')['can0'],
                                             fault.replace('ERROR-PASSIVE', 'ERROR-ACTIVE')))
 
+    def test_only_combined_start_skips_the_home_prompt(self):
+        arm = startup.service_plan(self.orin, 'real')[-1][1]
+        graph = {'nodes': [], 'duplicates': []}
+        with tempfile.TemporaryDirectory() as temp, patch.object(startup, 'ROOT', Path(temp)), \
+                patch.object(startup, 'probe', return_value=graph), \
+                patch.object(startup, 'launch_present', return_value=False), \
+                patch.object(startup, 'arm_process_present', return_value=False), \
+                patch.object(startup, 'require_can') as can, patch.object(startup, 'wait_ready') as ready, \
+                patch.object(startup.sys.stdin, 'isatty', return_value=True), \
+                patch('builtins.input', return_value='') as confirm, \
+                patch.object(startup.subprocess, 'Popen') as popen:
+            with self.assertRaisesRegex(RuntimeError, 'cancelled'):
+                startup.start(self.orin, [('arm', arm)], {}, 'real', None)
+            confirm.assert_called_once()
+            popen.assert_not_called()
+            confirm.reset_mock()
+            can.reset_mock()
+
+            startup.start(self.orin, [('arm', arm)], {}, 'real', None, confirm_home=False)
+            confirm.assert_not_called()
+            popen.assert_called_once()
+            ready.assert_called_once()
+            self.assertEqual(can.call_count, 3)
+
 
 if __name__ == '__main__':
     unittest.main()
