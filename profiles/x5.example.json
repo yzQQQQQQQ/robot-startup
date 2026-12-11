@@ -4,5 +4,5 @@
   "overlays": ["~/wg/em_ros2_ws/install/local_setup.bash", "~/nav2_ws/install/local_setup.bash"],
   "dds_file": "~/wg/em_ros2_ws/src/cyclonedds_x5.xml",
   "map_file": "~/x5_match_nav_20261210/maps/wheeltec_map.yaml",
-  "components": ["lift", "pan_tilt", "tts", "lidar", "base", "localization", "navigation"]
+  "components": ["pan_tilt", "tts", "lidar", "base", "localization", "navigation"]
 }

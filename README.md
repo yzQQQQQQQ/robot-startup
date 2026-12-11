@@ -1,10 +1,12 @@
 # 大圣机器人比赛启动脚本
 
-同一份脚本分别放在 X5 和 Orin。X5 启动底盘、雷达、升降驱动、云台、TTS、AMCL 和 Nav2。Orin 启动头部 RGB-D、双腕相机，并可启动真机双臂、夹爪和 MoveIt。脚本使用板上已有的 ROS 2 Humble 和厂家工作空间。
+同一份脚本分别放在 X5 和 Orin。X5 默认启动底盘、雷达、云台、TTS、AMCL 和 Nav2。升降驱动是 X5 的可选组件。Orin 启动头部 RGB-D、双腕相机，并可启动真机双臂、夹爪和 MoveIt。脚本使用板上已有的 ROS 2 Humble 和厂家工作空间。
 
 ## 换机器人时做一次
 
 把 `robot-startup` 目录分别复制到两块板的家目录，在各板进入该目录。X5 用 `bash start_robot.sh --profile profiles/x5.example.json enroll`，Orin 用 `bash start_robot.sh --profile profiles/orin.example.json enroll`。生成的 `.local.json` 与该板绑定。
+
+使用 `~/LSJQR` 部署时，将本仓库的 `start.sh` 安装到两块板各自的 `~/LSJQR/start.sh`。
 
 - 两板使用同一个 ROS 域。模板中的 `41` 是历史示例，按新设备实际配置填写。检查 DDS XML 的网卡和工作空间路径。
 - X5 的 `map_file` 指向当天使用的地图 YAML。模板指向已归档的比赛导航包，地图 YAML 和对应图像要一起部署。
@@ -37,12 +39,11 @@ Orin 启动真机驱动时会直接回零，机械臂和两个夹爪都会动作
 
 ```bash
 cd ~/robot-startup
-bash start_robot.sh --profile profiles/x5.local.json can-setup
-bash start_robot.sh --profile profiles/x5.local.json start
+bash start_robot.sh --profile profiles/x5.local.json start --prepare-can
 bash start_robot.sh --profile profiles/x5.local.json status
 ```
 
-`can-setup` 配置尚未启用的升降 CAN FD 接口 `can0`。接口已正确配置可跳过。`start` 启动升降驱动。若任务需要升降使能、回零或调高，按该设备的现场流程处理。地图和导航启动后，在 RViz 对照现场确认 AMCL 初始位姿。
+X5 只在 `components` 包含 `lift` 时启动升降并检查 `can0`。如需升降，在本机配置中加入 `lift`，再按现场流程处理升降使能和回零。地图和导航启动后，在 RViz 对照现场确认 AMCL 初始位姿。
 
 **Orin**
 

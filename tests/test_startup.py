@@ -15,7 +15,7 @@ class StartupChecks(unittest.TestCase):
 
     def test_board_plan_and_opt_in(self):
         self.assertEqual([name for name, _ in startup.service_plan(self.x5, 'off')],
-                         ['base', 'lidar', 'lift', 'pan_tilt', 'tts', 'localization', 'navigation'])
+                         ['base', 'lidar', 'pan_tilt', 'tts', 'localization', 'navigation'])
         default = startup.service_plan(self.orin, 'off')
         self.assertEqual([name for name, _ in default], ['head', 'wrists'])
         self.assertIn('enable_frame_sync:=true', default[0][1].args)
@@ -83,6 +83,18 @@ class StartupChecks(unittest.TestCase):
             change.assert_not_called()
         self.assertTrue(startup.can_matches('can0', startup.can_settings('x5')['can0'],
                                             fault.replace('ERROR-PASSIVE', 'ERROR-ACTIVE')))
+
+    def test_x5_navigation_skips_lift_can_when_not_selected(self):
+        with patch.object(startup, 'ip_details') as inspect, patch.object(startup, 'configure_can') as configure:
+            startup.configure_startup_can(self.x5, 'off')
+            inspect.assert_not_called()
+            configure.assert_not_called()
+
+            self.x5['components'].append('lift')
+            inspect.return_value = 'can0: <NOARP,DOWN> mtu 72'
+            startup.configure_startup_can(self.x5, 'off')
+            inspect.assert_called_once_with('can0')
+            configure.assert_called_once_with('x5')
 
     def test_only_combined_start_skips_the_home_prompt(self):
         arm = startup.service_plan(self.orin, 'real')[-1][1]

@@ -208,6 +208,17 @@ def configure_can(role):
     print('CAN is ready. No enable command sent.')
 
 
+def startup_can(profile, arm):
+    role = profile['role']
+    enabled = 'lift' in profile['components'] if role == 'x5' else arm == 'real'
+    return can_settings(role) if enabled else {}
+
+
+def configure_startup_can(profile, arm):
+    if any(not can_is_up(ip_details(device)) for device in startup_can(profile, arm)):
+        configure_can(profile['role'])
+
+
 def graph_status(group, state):
     expected = set(group.nodes)
     duplicates = expected.intersection(state['duplicates'])
@@ -253,7 +264,7 @@ def wait_ready(name, group, env, arm, map_path, seconds, child=None):
 def start(profile, plan, env, arm, map_path, *, confirm_home=True):
     if datetime.now().year < 2025:
         raise RuntimeError('Board clock is unset. Synchronize Orin and X5 first.')
-    if profile['role'] == 'x5' and any(name == 'lift' for name, _ in plan):
+    if profile['role'] == 'x5' and startup_can(profile, arm):
         require_can('x5')
     logs = ROOT/'logs'
     logs.mkdir(exist_ok=True)
@@ -304,6 +315,7 @@ def main():
     parser.add_argument('--profile', required=True, type=Path)
     parser.add_argument('command', choices=('enroll', 'plan', 'can-setup', 'start', 'status'))
     parser.add_argument('--arm', choices=('off', 'planning', 'real'), default='off')
+    parser.add_argument('--prepare-can', action='store_true', help='Configure inactive CAN links required by startup')
     args = parser.parse_args()
     try:
         profile = read_profile(args.profile, bound=args.command not in ('enroll', 'plan'))
@@ -336,7 +348,8 @@ def main():
                     except RuntimeError as exc:
                         state['components'][name] = {'startup_ready': False, 'reason': str(exc)}
                 state['can'] = {}
-                for dev, settings in can_settings(profile['role']).items():
+                can = startup_can(profile, args.arm) if profile['role'] == 'x5' else can_settings(profile['role'])
+                for dev, settings in can.items():
                     try:
                         details = ip_details(dev)
                         queue = subprocess.check_output(['tc', '-s', 'qdisc', 'show', 'dev', dev], text=True)
@@ -360,6 +373,8 @@ def main():
                 print(json.dumps(state, ensure_ascii=False, indent=2))
             else:
                 with lock_board(profile['role']):
+                    if args.prepare_can:
+                        configure_startup_can(profile, args.arm)
                     confirm_home = os.environ.get('LSJQR_START_ALL_AUTO_HOME') != '1'
                     start(profile, plan, env, args.arm, map_path, confirm_home=confirm_home)
                 print('Startup finished. Run status to check live data.')
